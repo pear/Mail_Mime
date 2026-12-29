@@ -210,6 +210,10 @@ class Mail_mimePart
         foreach ($params as $key => $value) {
             switch ($key) {
             case 'encoding':
+                // Encoding names are case-insensitive
+                if (is_string($value)) {
+                    $value = strtolower($value);
+                }
                 $this->encoding = $value;
                 $headers['Content-Transfer-Encoding'] = $value;
                 break;
