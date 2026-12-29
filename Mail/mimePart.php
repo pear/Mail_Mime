@@ -768,7 +768,7 @@ class Mail_mimePart
 
         $headers = array();
         $headCount = 0;
-        while ($value) {
+        while (strlen($value)) {
             $matches = array();
             $found = preg_match($maxLengthReg, $value, $matches);
             if ($found) {
@@ -1138,7 +1138,7 @@ class Mail_mimePart
             $cutpoint = $maxLength1stLine;
             $output = '';
 
-            while ($value) {
+            while (strlen($value)) {
                 // Split translated string at every $maxLength
                 $part = substr($value, 0, $cutpoint);
                 $value = substr($value, $cutpoint);
@@ -1168,7 +1168,7 @@ class Mail_mimePart
                 // Begin with the regexp for the first line.
                 $reg = $reg1st;
                 $output = '';
-                while ($value) {
+                while (strlen($value)) {
                     // Split translated string at every $maxLength
                     // But make sure not to break any translated chars.
                     $found = preg_match($reg, $value, $matches);
