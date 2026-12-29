@@ -882,6 +882,11 @@ class Mail_mime
 
         if (count($this->html_images) && strlen($this->htmlbody) > 0) {
             foreach ($this->html_images as $key => $value) {
+                // Without a name the image can be referred to only by its Content-ID
+                if (!strlen((string) $value['name'])) {
+                    continue;
+                }
+
                 $rval  = preg_quote($value['name'], '#');
                 $regex = array(
                     '#(\s)((?i)src|background|href(?-i))\s*=\s*(["\']?)' . $rval . '\3#',
