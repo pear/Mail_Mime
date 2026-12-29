@@ -972,7 +972,7 @@ class Mail_mimePart
                     if ($word) {
                         // non-ASCII: require encoding
                         if (preg_match('#([^\s\x21-\x7E]){1}#', $word)) {
-                            if ($word[0] == '"' && $word[strlen($word)-1] == '"') {
+                            if (Mail_mimePart::isQuotedString($word, $mb || $charset == 'UTF-8')) {
                                 // de-quote quoted-string, encoding changes
                                 // string to atom
                                 $word = substr($word, 1, -1);
@@ -1022,15 +1022,13 @@ class Mail_mimePart
             // non-ASCII: require encoding
             if (preg_match('#([^\s\x21-\x7E]){1}#', $value)) {
                 if ($value[0] == '"' && $value[strlen($value)-1] == '"') {
-                    if ($mb) {
-                        $value = mb_convert_encoding($value, 'UTF-8', $mb_charset);
-                    }
+                    $string = $mb ? mb_convert_encoding($value, 'UTF-8', $mb_charset) : $value;
                     // de-quote quoted-string, encoding changes
                     // string to atom
-                    $value = substr($value, 1, -1);
-                    $value = preg_replace('/\\\\([\\\\"])/', '$1', $value);
-                    if ($mb) {
-                        $value = mb_convert_encoding($value, $mb_charset, 'UTF-8');
+                    if (Mail_mimePart::isQuotedString($string, $mb || $charset == 'UTF-8')) {
+                        $string = substr($string, 1, -1);
+                        $string = preg_replace('/\\\\([\\\\"])/', '$1', $string);
+                        $value  = $mb ? mb_convert_encoding($string, $mb_charset, 'UTF-8') : $string;
                     }
                 }
 
@@ -1080,6 +1078,26 @@ class Mail_mimePart
         $result[] = substr($string, $p);
 
         return $result;
+    }
+
+    /**
+     * Check if the whole string is a single quoted-string,
+     * i.e. not just starts and ends with a quote, like: "a" and "b"
+     *
+     * @param string $string Input string
+     * @param bool   $utf8   False if the string may be in a charset where a quote
+     *                       or a backslash byte can be a part of another character.
+     *                       Then only the first and the last character are checked.
+     *
+     * @return bool True if it's a quoted-string
+     */
+    protected static function isQuotedString($string, $utf8)
+    {
+        if (!$utf8) {
+            return $string[0] == '"' && $string[strlen($string)-1] == '"';
+        }
+
+        return preg_match('/^"(?:[^"\\\\]++|\\\\.)*+"$/sD', $string) === 1;
     }
 
     /**
