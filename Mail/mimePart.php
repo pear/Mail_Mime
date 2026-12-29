@@ -165,6 +165,13 @@ class Mail_mimePart
      */
     protected $eol = "\r\n";
 
+    /**
+     * Content-Type of a multipart part, without the boundary added on encoding
+     *
+     * @var string
+     */
+    protected $multipart_type;
+
 
     /**
      * Constructor.
@@ -342,7 +349,7 @@ class Mail_mimePart
             $boundary = $boundary ? $boundary : '=_' . md5(rand() . microtime());
             $eol = $this->eol;
 
-            $this->headers['Content-Type'] .= ";$eol boundary=\"$boundary\"";
+            $this->setBoundary($boundary);
 
             $encoded['body'] = '';
 
@@ -451,7 +458,7 @@ class Mail_mimePart
 
         if (count($this->subparts)) {
             $boundary = $boundary ? $boundary : '=_' . md5(rand() . microtime());
-            $this->headers['Content-Type'] .= ";$eol boundary=\"$boundary\"";
+            $this->setBoundary($boundary);
         }
 
         if (!$skip_head) {
@@ -493,6 +500,23 @@ class Mail_mimePart
         }
 
         return true;
+    }
+
+    /**
+     * Sets boundary in the Content-Type header, replacing the one
+     * from the previous encoding, if any.
+     *
+     * @param string $boundary Boundary string
+     *
+     * @return void
+     */
+    protected function setBoundary($boundary)
+    {
+        if (!isset($this->multipart_type)) {
+            $this->multipart_type = $this->headers['Content-Type'];
+        }
+
+        $this->headers['Content-Type'] = $this->multipart_type . ";{$this->eol} boundary=\"$boundary\"";
     }
 
     /**
