@@ -324,6 +324,14 @@ class Mail_mimePart
             }
         }
 
+        // Values set without encoding (e.g. Content-Type, Content-Location,
+        // additional headers) must not be able to start a new header
+        foreach ($headers as $key => $value) {
+            if ($key !== 'Content-Description' || empty($params['description'])) {
+                $headers[$key] = self::foldLineBreaks($value, $this->eol);
+            }
+        }
+
         // Default encoding
         if (!isset($this->encoding)) {
             $this->encoding = '7bit';
@@ -841,6 +849,8 @@ class Mail_mimePart
         // parameter of a MIME Content-Type or Content-Disposition field",
         // but... it's supported by many clients/servers
 
+        $charset = Mail_mimePart::cleanCharset($charset);
+
         // Limit the charset length so the encoded-word prefix always leaves
         // room to fit a value chunk within RFC 2047's 75-character limit.
         if (strlen($charset) > self::MAX_CHARSET_LENGTH) {
@@ -983,8 +993,7 @@ class Mail_mimePart
             $value = '';
 
             foreach ($parts as $part) {
-                $part = preg_replace('/\r?\n[\s\t]*/', $eol . ' ', $part);
-                $part = trim($part);
+                $part = Mail_mimePart::foldLineBreaks(trim($part), $eol);
 
                 if (!$part) {
                     continue;
@@ -1005,7 +1014,7 @@ class Mail_mimePart
                     // address with name (handle name)
                     $address = $matches[0];
                     $word    = str_replace($address, '', $part);
-                    $word    = trim($word);
+                    $word    = Mail_mimePart::foldLineBreaks(trim($word), $eol);
 
                     // check if phrase requires quoting
                     if ($word) {
@@ -1058,6 +1067,11 @@ class Mail_mimePart
             );
         } else {
             // Unstructured header
+            // A line break must not end the header, whatever its length is
+            if (!preg_match('#([^\s\x21-\x7E]){1}#', $value)) {
+                $value = Mail_mimePart::foldLineBreaks($value, $eol);
+            }
+
             // non-ASCII: require encoding
             if (preg_match('#([^\s\x21-\x7E]){1}#', $value)) {
                 if ($value[0] == '"' && $value[strlen($value)-1] == '"') {
@@ -1076,7 +1090,6 @@ class Mail_mimePart
                 );
             } else if (strlen($name.': '.$value) > 78) {
                 // ASCII: check if header line isn't too long and use folding
-                $value = preg_replace('/\r?\n[\s\t]*/', $eol . ' ', $value);
                 $tmp   = wordwrap($name . ': ' . $value, 78, $eol . ' ');
                 $value = preg_replace('/^' . $name . ':\s*/', '', $tmp);
                 // hard limit 998 (RFC2822)
@@ -1085,6 +1098,50 @@ class Mail_mimePart
         }
 
         return $value;
+    }
+
+    /**
+     * Replace line breaks (CRLF, CR or LF) with proper header folding,
+     * so the text after a line break is still a part of the header value.
+     *
+     * @param string $value Header value
+     * @param string $eol   End-of-line sequence
+     *
+     * @return string Header value
+     */
+    protected static function foldLineBreaks($value, $eol)
+    {
+        if (is_object($value) && method_exists($value, '__toString')) {
+            $value = (string) $value;
+        }
+
+        if (!is_string($value) || strpbrk($value, "\r\n") === false) {
+            return $value;
+        }
+
+        // Skip empty lines, they would end the header section
+        $lines = array();
+        foreach (preg_split('/[\r\n]+/', $value) as $idx => $line) {
+            $line = $idx ? trim($line) : rtrim($line);
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        return implode($eol . ' ', $lines);
+    }
+
+    /**
+     * Remove characters not allowed in a charset name, as the name
+     * is a part of an encoded-word.
+     *
+     * @param string $charset Charset name
+     *
+     * @return string Charset name
+     */
+    protected static function cleanCharset($charset)
+    {
+        return preg_replace('/[^A-Za-z0-9._:+-]+/', '', (string) $charset);
     }
 
     /**
@@ -1157,6 +1214,8 @@ class Mail_mimePart
         if ($result = Mail_mimePart::encodeMB($value, $charset, $encoding, $prefix_len, $eol)) {
             return $result;
         }
+
+        $charset = Mail_mimePart::cleanCharset($charset);
 
         // Limit the charset length so the encoded-word prefix always leaves
         // room to fit a value chunk within RFC 2047's 75-character limit.
@@ -1304,6 +1363,7 @@ class Mail_mimePart
             return '';
         }
 
+        $charset  = Mail_mimePart::cleanCharset($charset);
         $encoding = $encoding == 'base64' ? 'B' : 'Q';
         // 75 is the value specified in the RFC
         $prefix = '=?' . $charset . '?'.$encoding.'?';
