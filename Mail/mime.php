@@ -579,13 +579,15 @@ class Mail_mime
      * object (or creates one), and returns it during
      * the build process.
      *
-     * @param mixed $obj The object to add the part to, or
-     *                   anything else if a new object is to be created.
+     * @param mixed $obj The object to add the part to, or an array
+     *                   with additional parameters of the new object,
+     *                   or anything else if a new object is to be created.
      *
      * @return Mail_mimePart The multipart/mixed mimePart object
      */
     protected function addAlternativePart($obj = null)
     {
+        $params = is_array($obj) ? $obj : array();
         $params['content_type'] = 'multipart/alternative';
         $params['eol']          = $this->build_params['eol'];
 
@@ -603,13 +605,15 @@ class Mail_mime
      * object (or creates one), and returns it during
      * the build process.
      *
-     * @param mixed $obj The object to add the part to, or
-     *                   anything else if a new object is to be created
+     * @param mixed $obj The object to add the part to, or an array
+     *                   with additional parameters of the new object,
+     *                   or anything else if a new object is to be created
      *
      * @return Mail_mimePart The multipart/mixed mimePart object
      */
     protected function addRelatedPart($obj = null)
     {
+        $params = is_array($obj) ? $obj : array();
         $params['content_type'] = 'multipart/related';
         $params['eol']          = $this->build_params['eol'];
 
@@ -1022,7 +1026,7 @@ class Mail_mime
         }
 
         if ($html) {
-            $part = $this->buildHtmlParts($dest_part);
+            $part = $this->buildHtmlParts($dest_part ? $dest_part : $mixed_params);
         }
 
         if ($calendar) {
@@ -1036,9 +1040,10 @@ class Mail_mime
      * Builds html part as a single part or inside a related part with the html
      * images thar were found.
      *
-     * @param Mail_mimePart|null $parent_part The object to add the part to,
-     *                                        or anything else if a new object
-     *                                        is to be created.
+     * @param Mail_mimePart|array|null $parent_part The object to add the part to,
+     *                                              or parameters of the multipart
+     *                                              part if a new object is to be
+     *                                              created.
      *
      * @return Mail_mimePart|null The created part or null if no htmlbody found.
      */
