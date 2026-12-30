@@ -874,8 +874,15 @@ class Mail_mime
 
             foreach ($this->html_images as $i => $img) {
                 $cid = $this->html_images[$i]['cid'];
-                if (!preg_match('#'.preg_quote($domainID).'$#', $cid)) {
+                if (strpos($cid, '@') === false) {
                     $this->html_images[$i]['cid'] = $cid . $domainID;
+
+                    // The HTML may already refer to the image by its Content-ID
+                    $this->htmlbody = preg_replace(
+                        '#([\s"\'=(,](?i)cid:(?-i)' . preg_quote($cid, '#') . ')(?=[\s"\')>&,]|$)#',
+                        '\1' . $domainID,
+                        $this->htmlbody
+                    );
                 }
             }
         }
