@@ -265,7 +265,7 @@ class Mail_mimePart
         $h_language = !empty($params['language']) ? $params['language'] : null;
         $h_encoding = !empty($params['name_encoding']) ? $params['name_encoding'] : null;
 
-        if (!empty($params['filename'])) {
+        if (isset($params['filename']) && strlen($params['filename'])) {
             $headers['Content-Type'] .= ';' . $this->eol;
             $headers['Content-Type'] .= $this->buildHeaderParam(
                 'name', $params['filename'], $h_charset, $h_language, $h_encoding
@@ -275,7 +275,7 @@ class Mail_mimePart
         // Content-Disposition
         if (!empty($params['disposition'])) {
             $headers['Content-Disposition'] = $params['disposition'];
-            if (!empty($params['filename'])) {
+            if (isset($params['filename']) && strlen($params['filename'])) {
                 $headers['Content-Disposition'] .= ';' . $this->eol;
                 $headers['Content-Disposition'] .= $this->buildHeaderParam(
                     'filename', $params['filename'], $h_charset, $h_language,
@@ -363,7 +363,7 @@ class Mail_mimePart
             }
 
             $encoded['body'] .= '--' . $boundary . '--' . $eol;
-        } else if ($this->body) {
+        } else if (strlen((string) $this->body)) {
             $encoded['body'] = $this->getEncodedData($this->body, $this->encoding);
         } else if ($this->body_file) {
             // Temporarily reset magic_quotes_runtime for file reads and writes
@@ -479,7 +479,7 @@ class Mail_mimePart
             }
 
             fwrite($fh, $eol . '--' . $boundary . '--' . $eol);
-        } else if ($this->body) {
+        } else if (strlen((string) $this->body)) {
             fwrite($fh, $f_eol);
             fwrite($fh, $this->getEncodedData($this->body, $this->encoding));
         } else if ($this->body_file) {
