@@ -599,12 +599,23 @@ class Mail_mimePart
             break;
 
         case 'base64':
+            // Should encode a multiple of 57 bytes so that
+            // the output is 76 bytes per line. Don't use big chunks
+            // because base64 encoding is memory expensive
+            $size = 57 * 9198; // ca. 0.5 MB
+            $raw  = '';
+
             while (!feof($fd)) {
-                // Should read in a multiple of 57 bytes so that
-                // the output is 76 bytes per line. Don't use big chunks
-                // because base64 encoding is memory expensive
-                $buffer = fread($fd, 57 * 9198); // ca. 0.5 MB
-                $buffer = base64_encode($buffer);
+                $raw .= fread($fd, $size - strlen($raw));
+
+                // For streams other than plain files fread() may return
+                // less than requested, continue until the chunk is complete
+                if (strlen($raw) < $size && !feof($fd)) {
+                    continue;
+                }
+
+                $buffer = base64_encode($raw);
+                $raw    = '';
                 $buffer = chunk_split($buffer, 76, $this->eol);
                 if (feof($fd)) {
                     $buffer = rtrim($buffer);
