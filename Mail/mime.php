@@ -773,6 +773,11 @@ class Mail_mime
             return self::raiseError('File is not writable: ' . $filename);
         }
 
+        // The parameters apply to the headers too
+        if (!empty($params) && is_array($params)) {
+            $this->build_params = array_merge($this->build_params, $params);
+        }
+
         // Temporarily reset magic_quotes_runtime and read file contents
         if (version_compare(PHP_VERSION, '5.4.0', '<')) {
             $magic_quotes = @ini_set('magic_quotes_runtime', 0);
@@ -782,8 +787,8 @@ class Mail_mime
             return self::raiseError('Unable to open file: ' . $filename);
         }
 
-        // Write message headers into file (skipping Content-* headers)
-        $head = $this->txtHeaders($headers, $overwrite, true);
+        // Write message headers into file
+        $head = $this->txtHeaders($headers, $overwrite) . $this->build_params['eol'];
         if (fwrite($fh, $head) === false) {
             return self::raiseError('Error writing to file: ' . $filename);
         }
@@ -795,7 +800,7 @@ class Mail_mime
         }
 
         // Write the rest of the message into file
-        $res = $this->get($params, $filename);
+        $res = $this->get($params, $filename, true);
 
         return $res ? $res : true;
     }
