@@ -1,7 +1,9 @@
 Mail_Mime provides classes to deal with the creation and manipulation of MIME messages.
+
 It allows people to create e-mail messages consisting of:
 * Text Parts
 * HTML Parts
+* Calendar Appointment Parts
 * Inline HTML Images
 * Attachments
 * Attached messages
@@ -11,6 +13,3 @@ non-ASCII characters in filenames, subjects, recipients, etc. encoded
 using RFC2047 and/or RFC2231.
 
 License: BSD-3-Clause
-
-This package is https://pear.php.net/package/Mail_Mime and has been migrated from https://svn.php.net/repository/pear/packages/Mail_Mime
-
